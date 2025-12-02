@@ -1,0 +1,45 @@
+from openai import OpenAI
+
+client = OpenAI()
+
+def secti(a: int, b: int) -> int:
+    return a + b
+
+# VOLÁNÍ LLM
+response = client.responses.create(
+    model="gpt-4.1-mini",
+    input="Spočítej 12 + 30",
+    tools=[
+        {
+            "type": "function",
+            "function": {
+                "name": "secti",
+                "description": "Sečte dvě čísla",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "a": {"type": "integer"},
+                        "b": {"type": "integer"}
+                    },
+                    "required": ["a", "b"]
+                }
+            }
+        }
+    ]
+)
+
+msg = response.output[0]
+
+if msg.type == "tool_call":
+    args = msg.arguments
+    vysledek = secti(**args)
+
+    # ZPĚT DO LLM
+    final = client.responses.create(
+        model="gpt-4.1-mini",
+        input=f"Výsledek je: {vysledek}. Odpověz uživateli."
+    )
+
+    print(final.output_text)
+else:
+    print(msg.content[0].text)
